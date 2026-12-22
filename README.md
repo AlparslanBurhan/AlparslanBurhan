@@ -1,69 +1,39 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/name-dark.svg"><img src="assets/name-light.svg" width="100%" alt="A year of GitHub contributions rearranging itself into the name Alparslan Burhan"></picture>
-
-# A year on GitHub is 53 weeks wide. So is my name.
-
-I'm Alparslan Burhan. I build small tools for Windows, macOS and iPhone, and web apps when the job needs one. Every strip below is drawn on the same 53 by 7 grid and shows what the tool under it does.
+<picture><source media="(max-width: 600px)" srcset="assets/alparslan-burhan-phone.webp"><img src="assets/alparslan-burhan.webp" width="830" alt="Alparslan Burhan. Software for Windows, Mac and iPhone. Behind the name, windows from LanBeam, FanPulse, Sonar EQ Changer, EFT Loot Tracker, Smart Warehouse and MotionClutch."></picture>
 
 <br>
 
-<a href="https://apps.apple.com/us/app/motionclutch/id6814244321"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/motionclutch-dark.svg"><img src="assets/motionclutch-light.svg" width="100%" alt="A sound-wave-like buffer scrolls by; when record is pressed the past lights up and joins the clip"></picture></a>
+<a href="https://apps.apple.com/us/app/motionclutch/id6814244321"><picture><source media="(max-width: 600px)" srcset="assets/motionclutch-phone.webp"><img src="assets/motionclutch.svg" width="830" alt="MotionClutch: the camera that was already recording when you pressed the button. Earlier frames queue up behind an iPhone and join the video when recording starts."></picture></a>
 
-### [MotionClutch](https://apps.apple.com/us/app/motionclutch/id6814244321)
-
-An action camera for the moment you just missed. It keeps the last 15, 30 or 60 seconds in a rolling cache, and when you press record, that past becomes part of the video. No account, no cloud, no analytics.
-
-Swift, iPhone. [App Store](https://apps.apple.com/us/app/motionclutch/id6814244321), [how it works](https://alparslanburhan.github.io/motionclutch/)
+**MotionClutch** keeps the last 15, 30 or 60 seconds in a rolling cache and adds them to the video when you hit record.<br>
+iPhone. [App Store](https://apps.apple.com/us/app/motionclutch/id6814244321) or [how it works](https://alparslanburhan.github.io/motionclutch/)
 
 <br>
 
-<a href="https://github.com/AlparslanBurhan/LanBeam"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/lanbeam-dark.svg"><img src="assets/lanbeam-light.svg" width="100%" alt="Two computers with four parallel streams of data flowing between them"></picture></a>
+<a href="https://github.com/AlparslanBurhan/LanBeam"><picture><source media="(max-width: 600px)" srcset="assets/lanbeam-phone.webp"><img src="assets/lanbeam.svg" width="830" alt="LanBeam: any file, straight across your own network, Windows to Mac and back. The app window shows several transfers in progress."></picture></a>
 
-### [LanBeam](https://github.com/AlparslanBurhan/LanBeam)
-
-Sends any file or folder between Windows and macOS over your own network. Four encrypted streams run in parallel, a 6-digit PIN pairs new devices, and a dropped connection resumes where it stopped.
-
-C#, Windows and macOS. [Download](https://github.com/AlparslanBurhan/LanBeam/releases/latest)
+**LanBeam** sends files and folders over four encrypted streams, and picks up where it stopped if the connection drops.<br>
+Windows and macOS. [Download](https://github.com/AlparslanBurhan/LanBeam/releases/latest) or [source](https://github.com/AlparslanBurhan/LanBeam)
 
 <br>
 
-<a href="https://github.com/AlparslanBurhan/FanPulse"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/fanpulse-dark.svg"><img src="assets/fanpulse-light.svg" width="100%" alt="A fan spinning faster as a marker climbs a temperature curve"></picture></a>
+<a href="https://github.com/AlparslanBurhan/FanPulse"><img src="assets/fanpulse.webp" width="413" alt="FanPulse: set your fans, close the app, they stay that way. The panel shows a fan curve from 25 to 100 percent."></a> <a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer"><img src="assets/sonar-eq-changer.webp" width="413" alt="Sonar EQ Changer: switch games and the sound switches with you. Counter-Strike 2 uses FPS Footsteps, The Witcher 3 uses Immersive RPG, Forza Horizon 5 uses Racing."></a>
 
-### [FanPulse](https://github.com/AlparslanBurhan/FanPulse)
+**FanPulse** writes fan speeds straight to the chip on MSI boards, no MSI Center needed.<br>
+Windows. [Download](https://github.com/AlparslanBurhan/FanPulse/releases/latest) or [source](https://github.com/AlparslanBurhan/FanPulse)
 
-Fan control for MSI boards without MSI Center. Fixed speeds are written straight to the motherboard chip, so you can close the app and nothing stays running. Draw a temperature curve and only a small tray service remains.
-
-C#, Windows. [Download](https://github.com/AlparslanBurhan/FanPulse/releases/latest)
-
-<br>
-
-<a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/sonar-dark.svg"><img src="assets/sonar-light.svg" width="100%" alt="Three games on the left; equaliser bands on the right change shape as each one becomes active"></picture></a>
-
-### [Sonar EQ Changer](https://github.com/AlparslanBurhan/Sonar-EQ-Changer)
-
-Notices which game is in front and switches SteelSeries Sonar to the preset you chose for it. One preset for the tactical shooter, another for the RPG, no menus in between.
-
-C#, Windows. [Download](https://github.com/AlparslanBurhan/Sonar-EQ-Changer/releases/latest)
+**Sonar EQ Changer** picks the right SteelSeries Sonar preset for the game in front.<br>
+Windows. [Download](https://github.com/AlparslanBurhan/Sonar-EQ-Changer/releases/latest) or [source](https://github.com/AlparslanBurhan/Sonar-EQ-Changer)
 
 <br>
 
-<a href="https://github.com/AlparslanBurhan/EFT-Loot-Tracker"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/loot-dark.svg"><img src="assets/loot-light.svg" width="100%" alt="A scan line crosses a packed inventory and the needed items light up"></picture></a>
+<a href="https://github.com/AlparslanBurhan/EFT-Loot-Tracker"><picture><source media="(max-width: 600px)" srcset="assets/eft-loot-tracker-phone.webp"><img src="assets/eft-loot-tracker.webp" width="830" alt="EFT Loot Tracker: keep it or sell it? Every quest and hideout item in Tarkov, counted. Item cards list the quests and hideout upgrades that need them."></picture></a>
 
-### [EFT Loot Tracker](https://github.com/AlparslanBurhan/EFT-Loot-Tracker)
-
-Tells Escape from Tarkov players what to keep: which items their quests and hideout still need, how many, and whether they must be found in raid. Data comes from the wiki and works offline afterwards.
-
-C#, Windows. [Download](https://github.com/AlparslanBurhan/EFT-Loot-Tracker/releases/latest)
+**EFT Loot Tracker** knows how many of each item you still need and which ones must be found in raid.<br>
+Windows. [Download](https://github.com/AlparslanBurhan/EFT-Loot-Tracker/releases/latest) or [source](https://github.com/AlparslanBurhan/EFT-Loot-Tracker)
 
 <br>
 
-<a href="https://github.com/AlparslanBurhan/Smart-Warehouse-System"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/warehouse-dark.svg"><img src="assets/warehouse-light.svg" width="100%" alt="A crane moving boxes between six warehouse racks"></picture></a>
+<a href="https://github.com/AlparslanBurhan/Smart-Warehouse-System"><picture><source media="(max-width: 600px)" srcset="assets/smart-warehouse-phone.webp"><img src="assets/smart-warehouse.webp" width="830" alt="Smart Warehouse: stock, shelves and transfers for several companies in one system. The log lists goods in, goods out and transfers."></picture></a>
 
-### [Smart Warehouse System](https://github.com/AlparslanBurhan/Smart-Warehouse-System)
-
-Warehouse management for several companies in one install, each seeing only its own data. Stock in, stock out, transfers between warehouses, and a full history of every movement.
-
-.NET 9 API, React 19 and TypeScript
-
-<br>
-
-Also here: [Sword of Revenge](https://github.com/AlparslanBurhan/Sword_of_Revenge), an action game made in Unity, and [small](https://github.com/AlparslanBurhan/small), a blog built with Next.js.
+**Smart Warehouse** is a multi-company stock system with a .NET 9 API and a React 19 front end.<br>
+Web. [Source](https://github.com/AlparslanBurhan/Smart-Warehouse-System)
