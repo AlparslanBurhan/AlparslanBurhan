@@ -2,38 +2,24 @@
 
 <br>
 
-<a href="https://apps.apple.com/us/app/motionclutch/id6814244321"><picture><source media="(max-width: 600px)" srcset="assets/motionclutch-phone.webp"><img src="assets/motionclutch.svg" width="830" alt="MotionClutch: the camera that was already recording when you pressed the button. Earlier frames queue up behind an iPhone and join the video when recording starts."></picture></a>
-
-**MotionClutch** keeps the last 15, 30 or 60 seconds in a rolling cache and adds them to the video when you hit record.<br>
-iPhone. [App Store](https://apps.apple.com/us/app/motionclutch/id6814244321) or [how it works](https://alparslanburhan.github.io/motionclutch/)
+<a href="https://apps.apple.com/us/app/motionclutch/id6814244321"><picture><source media="(max-width: 600px)" srcset="assets/motionclutch-phone.webp"><img src="assets/motionclutch.svg" width="830" alt="MotionClutch: the camera that was already recording when you pressed the button. Earlier frames queue up behind an iPhone and join the video when recording starts."></picture></a><br><picture><source media="(max-width: 600px)" srcset="assets/motionclutch-info-phone.webp"><img src="assets/motionclutch-info.webp" width="520" alt="iPhone. Keeps the last 15, 30 or 60 seconds and adds them to your video."></picture> <a href="https://apps.apple.com/us/app/motionclutch/id6814244321"><img src="assets/motionclutch-app-store.webp" width="150" alt="MotionClutch: App Store"></a> <a href="https://alparslanburhan.github.io/motionclutch/"><img src="assets/motionclutch-how-it-works.webp" width="150" alt="MotionClutch: How it works"></a>
 
 <br>
 
-<a href="https://github.com/AlparslanBurhan/LanBeam"><picture><source media="(max-width: 600px)" srcset="assets/lanbeam-phone.webp"><img src="assets/lanbeam.svg" width="830" alt="LanBeam: any file, straight across your own network, Windows to Mac and back. The app window shows several transfers in progress."></picture></a>
-
-**LanBeam** sends files and folders over four encrypted streams, and picks up where it stopped if the connection drops.<br>
-Windows and macOS. [Download](https://github.com/AlparslanBurhan/LanBeam/releases/latest) or [source](https://github.com/AlparslanBurhan/LanBeam)
+<a href="https://github.com/AlparslanBurhan/LanBeam"><picture><source media="(max-width: 600px)" srcset="assets/lanbeam-phone.webp"><img src="assets/lanbeam.svg" width="830" alt="LanBeam: any file, straight across your own network, Windows to Mac and back. The app window shows several transfers in progress."></picture></a><br><picture><source media="(max-width: 600px)" srcset="assets/lanbeam-info-phone.webp"><img src="assets/lanbeam-info.webp" width="520" alt="Windows and macOS. Four encrypted streams. A dropped connection picks up where it stopped."></picture> <a href="https://github.com/AlparslanBurhan/LanBeam/releases/latest"><img src="assets/lanbeam-download.webp" width="150" alt="LanBeam: Download"></a> <a href="https://github.com/AlparslanBurhan/LanBeam"><img src="assets/lanbeam-source.webp" width="150" alt="LanBeam: Source"></a>
 
 <br>
 
-<p align="center"><a href="https://github.com/AlparslanBurhan/FanPulse"><img src="assets/fanpulse.webp" width="408" alt="FanPulse: set your fans, close the app, they stay that way. The panel shows a fan curve from 25 to 100 percent."></a> <a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer"><img src="assets/sonar-eq-changer.webp" width="408" alt="Sonar EQ Changer: switch games and the sound switches with you. Counter-Strike 2 uses FPS Footsteps, The Witcher 3 uses Immersive RPG, Forza Horizon 5 uses Racing."></a></p>
-
-**FanPulse** writes fan speeds straight to the chip on MSI boards. Fixed speeds stay after you close it, a curve keeps one small tray service.<br>
-Windows. [Download](https://github.com/AlparslanBurhan/FanPulse/releases/latest) or [source](https://github.com/AlparslanBurhan/FanPulse)
-
-**Sonar EQ Changer** picks the right SteelSeries Sonar preset for the game in front.<br>
-Windows. [Download](https://github.com/AlparslanBurhan/Sonar-EQ-Changer/releases/latest) or [source](https://github.com/AlparslanBurhan/Sonar-EQ-Changer)
+<a href="https://github.com/AlparslanBurhan/FanPulse"><picture><source media="(max-width: 600px)" srcset="assets/fanpulse-phone.webp"><img src="assets/fanpulse.webp" width="830" alt="FanPulse: set your fans, close the app, they stay that way. The window shows a fan curve from 25 to 100 percent."></picture></a><br><picture><source media="(max-width: 600px)" srcset="assets/fanpulse-info-phone.webp"><img src="assets/fanpulse-info.webp" width="520" alt="Windows, for MSI boards. Fixed speeds need no app open. A curve keeps one small tray service."></picture> <a href="https://github.com/AlparslanBurhan/FanPulse/releases/latest"><img src="assets/fanpulse-download.webp" width="150" alt="FanPulse: Download"></a> <a href="https://github.com/AlparslanBurhan/FanPulse"><img src="assets/fanpulse-source.webp" width="150" alt="FanPulse: Source"></a>
 
 <br>
 
-<a href="https://github.com/AlparslanBurhan/EFT-Loot-Tracker"><picture><source media="(max-width: 600px)" srcset="assets/eft-loot-tracker-phone.webp"><img src="assets/eft-loot-tracker.webp" width="830" alt="EFT Loot Tracker: keep it or sell it? Every quest and hideout item in Tarkov, counted. Item cards list the quests and hideout upgrades that need them."></picture></a>
-
-**EFT Loot Tracker** knows how many of each item you still need and which ones must be found in raid.<br>
-Windows. [Download](https://github.com/AlparslanBurhan/EFT-Loot-Tracker/releases/latest) or [source](https://github.com/AlparslanBurhan/EFT-Loot-Tracker)
+<a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer"><picture><source media="(max-width: 600px)" srcset="assets/sonar-eq-changer-phone.webp"><img src="assets/sonar-eq-changer.webp" width="830" alt="Sonar EQ Changer: switch games and the sound switches with you. Counter-Strike 2 uses FPS Footsteps, The Witcher 3 uses Immersive RPG, Forza Horizon 5 uses Racing."></picture></a><br><picture><source media="(max-width: 600px)" srcset="assets/sonar-eq-changer-info-phone.webp"><img src="assets/sonar-eq-changer-info.webp" width="520" alt="Windows, for SteelSeries Sonar. Picks your preset for whichever game is in front."></picture> <a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer/releases/latest"><img src="assets/sonar-eq-changer-download.webp" width="150" alt="Sonar EQ Changer: Download"></a> <a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer"><img src="assets/sonar-eq-changer-source.webp" width="150" alt="Sonar EQ Changer: Source"></a>
 
 <br>
 
-<a href="https://github.com/AlparslanBurhan/Smart-Warehouse-System"><picture><source media="(max-width: 600px)" srcset="assets/smart-warehouse-phone.webp"><img src="assets/smart-warehouse.webp" width="830" alt="Smart Warehouse: stock, shelves and transfers for several companies in one system. The log lists goods in, goods out and transfers."></picture></a>
+<a href="https://github.com/AlparslanBurhan/EFT-Loot-Tracker"><picture><source media="(max-width: 600px)" srcset="assets/eft-loot-tracker-phone.webp"><img src="assets/eft-loot-tracker.webp" width="830" alt="EFT Loot Tracker: keep it or sell it? Every quest and hideout item in Tarkov, counted. Item cards list the quests and hideout upgrades that need them."></picture></a><br><picture><source media="(max-width: 600px)" srcset="assets/eft-loot-tracker-info-phone.webp"><img src="assets/eft-loot-tracker-info.webp" width="520" alt="Windows. Counts what you still need and what must be found in raid."></picture> <a href="https://github.com/AlparslanBurhan/EFT-Loot-Tracker/releases/latest"><img src="assets/eft-loot-tracker-download.webp" width="150" alt="EFT Loot Tracker: Download"></a> <a href="https://github.com/AlparslanBurhan/EFT-Loot-Tracker"><img src="assets/eft-loot-tracker-source.webp" width="150" alt="EFT Loot Tracker: Source"></a>
 
-**Smart Warehouse** is a multi-company stock system with a .NET 9 API and a React 19 front end.<br>
-Web. [Source](https://github.com/AlparslanBurhan/Smart-Warehouse-System)
+<br>
+
+<a href="https://github.com/AlparslanBurhan/Smart-Warehouse-System"><picture><source media="(max-width: 600px)" srcset="assets/smart-warehouse-phone.webp"><img src="assets/smart-warehouse.webp" width="830" alt="Smart Warehouse: stock, shelves and transfers for several companies in one system. The log lists goods in, goods out and transfers."></picture></a><br><picture><source media="(max-width: 600px)" srcset="assets/smart-warehouse-info-phone.webp"><img src="assets/smart-warehouse-info.webp" width="675" alt="Web. .NET 9 API with a React 19 front end."></picture> <a href="https://github.com/AlparslanBurhan/Smart-Warehouse-System"><img src="assets/smart-warehouse-source.webp" width="150" alt="Smart Warehouse: Source"></a>
