@@ -16,9 +16,9 @@ Windows and macOS. [Download](https://github.com/AlparslanBurhan/LanBeam/release
 
 <br>
 
-<a href="https://github.com/AlparslanBurhan/FanPulse"><img src="assets/fanpulse.webp" width="413" alt="FanPulse: set your fans, close the app, they stay that way. The panel shows a fan curve from 25 to 100 percent."></a> <a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer"><img src="assets/sonar-eq-changer.webp" width="413" alt="Sonar EQ Changer: switch games and the sound switches with you. Counter-Strike 2 uses FPS Footsteps, The Witcher 3 uses Immersive RPG, Forza Horizon 5 uses Racing."></a>
+<p align="center"><a href="https://github.com/AlparslanBurhan/FanPulse"><img src="assets/fanpulse.webp" width="408" alt="FanPulse: set your fans, close the app, they stay that way. The panel shows a fan curve from 25 to 100 percent."></a> <a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer"><img src="assets/sonar-eq-changer.webp" width="408" alt="Sonar EQ Changer: switch games and the sound switches with you. Counter-Strike 2 uses FPS Footsteps, The Witcher 3 uses Immersive RPG, Forza Horizon 5 uses Racing."></a></p>
 
-**FanPulse** writes fan speeds straight to the chip on MSI boards, no MSI Center needed.<br>
+**FanPulse** writes fan speeds straight to the chip on MSI boards. Fixed speeds stay after you close it, a curve keeps one small tray service.<br>
 Windows. [Download](https://github.com/AlparslanBurhan/FanPulse/releases/latest) or [source](https://github.com/AlparslanBurhan/FanPulse)
 
 **Sonar EQ Changer** picks the right SteelSeries Sonar preset for the game in front.<br>
