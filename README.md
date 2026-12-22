@@ -1,126 +1,69 @@
-<!-- ======================= HEADER ======================= -->
-<div align="center">
-  <img src="assets/header.svg" width="100%" alt="Alparslan Burhan — Full-Stack &amp; Native Windows Developer"/>
-</div>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/name-dark.svg"><img src="assets/name-light.svg" width="100%" alt="A year of GitHub contributions rearranging itself into the name Alparslan Burhan"></picture>
 
-<div align="center">
-  <img src="assets/typing.svg" alt="Full-Stack Developer · Native Windows &amp; C++ Enthusiast"/>
-</div>
+# A year on GitHub is 53 weeks wide. So is my name.
 
-<div align="center">
-  <a href="mailto:alparslanburhan@gmail.com">
-    <img src="assets/badge-mail.svg" alt="Contact me by e-mail"/>
-  </a>
-  <img src="https://komarev.com/ghpvc/?username=AlparslanBurhan&style=for-the-badge&color=0072ff" alt="Profile views"/>
-</div>
+I'm Alparslan Burhan. I build small tools for Windows, macOS and iPhone, and web apps when the job needs one. Every strip below is drawn on the same 53 by 7 grid and shows what the tool under it does.
 
-<br/>
+<br>
 
-<!-- ======================= ABOUT ======================= -->
-## 🚀 About Me
+<a href="https://apps.apple.com/us/app/motionclutch/id6814244321"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/motionclutch-dark.svg"><img src="assets/motionclutch-light.svg" width="100%" alt="A sound-wave-like buffer scrolls by; when record is pressed the past lights up and joins the clip"></picture></a>
 
-- 💻 I build **native Windows apps** (Win32 · WPF · .NET), **full-stack web apps** (Next.js / React + .NET APIs) and **games** (Unity)
-- 🎮 I like making tools for gamers and power users — [Sonar-EQ-Changer](https://github.com/AlparslanBurhan/Sonar-EQ-Changer), [EFT-Loot-Tracker](https://github.com/AlparslanBurhan/EFT-Loot-Tracker), [FanPulse](https://github.com/AlparslanBurhan/FanPulse)
-- 📡 [LanBeam](https://github.com/AlparslanBurhan/LanBeam) — fast, encrypted LAN file transfer for Windows and macOS
-- 🌱 Into **C++ systems programming**, low-latency streaming and device-level Windows APIs
+### [MotionClutch](https://apps.apple.com/us/app/motionclutch/id6814244321)
 
+An action camera for the moment you just missed. It keeps the last 15, 30 or 60 seconds in a rolling cache, and when you press record, that past becomes part of the video. No account, no cloud, no analytics.
 
-<br/>
+Swift, iPhone. [App Store](https://apps.apple.com/us/app/motionclutch/id6814244321), [how it works](https://alparslanburhan.github.io/motionclutch/)
 
-<!-- ======================= TECH STACK ======================= -->
-## 🛠️ Tech Stack
+<br>
 
-<div align="center">
+<a href="https://github.com/AlparslanBurhan/LanBeam"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/lanbeam-dark.svg"><img src="assets/lanbeam-light.svg" width="100%" alt="Two computers with four parallel streams of data flowing between them"></picture></a>
 
-**Languages**
+### [LanBeam](https://github.com/AlparslanBurhan/LanBeam)
 
-<img src="assets/tech-languages.svg" alt="C#, C++, TypeScript, JavaScript, Kotlin, Python, HTML, CSS"/>
+Sends any file or folder between Windows and macOS over your own network. Four encrypted streams run in parallel, a 6-digit PIN pairs new devices, and a dropped connection resumes where it stopped.
 
-**Frameworks &amp; Libraries**
+C#, Windows and macOS. [Download](https://github.com/AlparslanBurhan/LanBeam/releases/latest)
 
-<img src="assets/tech-frameworks.svg" alt=".NET, React, Next.js, Tailwind, Node.js, Unity"/>
+<br>
 
-**Tools &amp; Platforms**
+<a href="https://github.com/AlparslanBurhan/FanPulse"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/fanpulse-dark.svg"><img src="assets/fanpulse-light.svg" width="100%" alt="A fan spinning faster as a marker climbs a temperature curve"></picture></a>
 
-<img src="assets/tech-tools.svg" alt="Git, GitHub, Visual Studio, VS Code, Android Studio, CMake"/>
+### [FanPulse](https://github.com/AlparslanBurhan/FanPulse)
 
-</div>
+Fan control for MSI boards without MSI Center. Fixed speeds are written straight to the motherboard chip, so you can close the app and nothing stays running. Draw a temperature curve and only a small tray service remains.
 
-<br/>
+C#, Windows. [Download](https://github.com/AlparslanBurhan/FanPulse/releases/latest)
 
-<!-- ======================= GITHUB STATS ======================= -->
-## 📊 GitHub Stats
+<br>
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/stats-dark.svg">
-    <img width="100%" src="assets/stats-light.svg" alt="GitHub overview"/>
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/languages-dark.svg">
-    <img width="100%" src="assets/languages-light.svg" alt="Most used languages"/>
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/activity-dark.svg">
-    <img width="100%" src="assets/activity-light.svg" alt="Contribution activity"/>
-  </picture>
-</div>
+<a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/sonar-dark.svg"><img src="assets/sonar-light.svg" width="100%" alt="Three games on the left; equaliser bands on the right change shape as each one becomes active"></picture></a>
 
-<br/>
+### [Sonar EQ Changer](https://github.com/AlparslanBurhan/Sonar-EQ-Changer)
 
-<!-- ======================= FEATURED PROJECTS ======================= -->
-## ⭐ Featured Projects
+Notices which game is in front and switches SteelSeries Sonar to the preset you chose for it. One preset for the tactical shooter, another for the RPG, no menus in between.
 
-<!-- PROJECTS:START -->
-<div align="center">
-  <a href="https://github.com/AlparslanBurhan/Sonar-EQ-Changer">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/repo-1-dark.svg">
-      <img width="49%" src="assets/repo-1-light.svg" alt="Sonar-EQ-Changer"/>
-    </picture>
-  </a>
-  <a href="https://github.com/AlparslanBurhan/LanBeam">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/repo-2-dark.svg">
-      <img width="49%" src="assets/repo-2-light.svg" alt="LanBeam"/>
-    </picture>
-  </a>
-  <a href="https://github.com/AlparslanBurhan/Smart-Warehouse-System">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/repo-3-dark.svg">
-      <img width="49%" src="assets/repo-3-light.svg" alt="Smart-Warehouse-System"/>
-    </picture>
-  </a>
-  <a href="https://github.com/AlparslanBurhan/EFT-Loot-Tracker">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/repo-4-dark.svg">
-      <img width="49%" src="assets/repo-4-light.svg" alt="EFT-Loot-Tracker"/>
-    </picture>
-  </a>
-  <a href="https://github.com/AlparslanBurhan/Sword_of_Revenge">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/repo-5-dark.svg">
-      <img width="49%" src="assets/repo-5-light.svg" alt="Sword_of_Revenge"/>
-    </picture>
-  </a>
-  <a href="https://github.com/AlparslanBurhan/user-list">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/repo-6-dark.svg">
-      <img width="49%" src="assets/repo-6-light.svg" alt="user-list"/>
-    </picture>
-  </a>
-</div>
-<!-- PROJECTS:END -->
+C#, Windows. [Download](https://github.com/AlparslanBurhan/Sonar-EQ-Changer/releases/latest)
 
-<br/>
+<br>
 
-<!-- ======================= FOOTER ======================= -->
-<div align="center">
+<a href="https://github.com/AlparslanBurhan/EFT-Loot-Tracker"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/loot-dark.svg"><img src="assets/loot-light.svg" width="100%" alt="A scan line crosses a packed inventory and the needed items light up"></picture></a>
 
-### 💬 *"Code is like humor. When you have to explain it, it's bad."*
+### [EFT Loot Tracker](https://github.com/AlparslanBurhan/EFT-Loot-Tracker)
 
-<!--<sub>Every card above is generated by <a href="scripts/generate.mjs">a dependency-free script</a> in GitHub Actions and committed as a static SVG — this README calls no third-party service at page load.</sub>-->
+Tells Escape from Tarkov players what to keep: which items their quests and hideout still need, how many, and whether they must be found in raid. Data comes from the wiki and works offline afterwards.
 
-<img src="assets/footer.svg" width="100%" alt=""/>
+C#, Windows. [Download](https://github.com/AlparslanBurhan/EFT-Loot-Tracker/releases/latest)
 
-</div>
+<br>
+
+<a href="https://github.com/AlparslanBurhan/Smart-Warehouse-System"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/warehouse-dark.svg"><img src="assets/warehouse-light.svg" width="100%" alt="A crane moving boxes between six warehouse racks"></picture></a>
+
+### [Smart Warehouse System](https://github.com/AlparslanBurhan/Smart-Warehouse-System)
+
+Warehouse management for several companies in one install, each seeing only its own data. Stock in, stock out, transfers between warehouses, and a full history of every movement.
+
+.NET 9 API, React 19 and TypeScript
+
+<br>
+
+Also here: [Sword of Revenge](https://github.com/AlparslanBurhan/Sword_of_Revenge), an action game made in Unity, and [small](https://github.com/AlparslanBurhan/small), a blog built with Next.js.

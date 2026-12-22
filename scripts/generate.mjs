@@ -1,109 +1,363 @@
 #!/usr/bin/env node
 /**
- * Profil kartı üreteci — sıfır bağımlılık, Node 20+.
+ * Profil şeritleri üreteci: sıfır bağımlılık, Node 20+.
  *
- * GitHub GraphQL API'den veriyi çeker ve README'nin kullandığı bütün SVG
- * kartlarını assets/ altına statik dosya olarak üretir.
+ * README'deki her görsel aynı tuvale çizilir: GitHub katkı grafiğinin ızgarası,
+ * 53 hafta x 7 gün. 5 piksellik harflerle "ALPARSLAN" tam 53 sütun tuttuğu için
+ * açılış şeridi gerçek yıllık grafiği isme dönüştürebiliyor.
  *
- * Tasarım kararı — "ya hep ya hiç":
- * Bütün veri toplanıp bütün SVG'ler bellekte üretilmeden diske TEK BİR dosya
- * yazılmaz. Böylece API veya servis patlarsa script hata verip çıkar ve
- * repodaki son çalışan SVG'ler yerinde kalır. Bozulma "veri biraz eski" olur,
- * asla "kırık resim" olmaz. Bu dosyanın var oluş sebebi budur.
+ * Bir sahne, karelerden oluşur; kare, 371 hücrenin 0-4 arası seviyesidir.
+ * render() her hücrenin kare dizisini CSS keyframes'e çevirir.
+ *
+ * "Ya hep ya hiç": bütün SVG'ler bellekte üretilmeden diske dosya yazılmaz.
+ * API patlarsa repodaki son çalışan görseller yerinde kalır.
  */
 
-import { writeFile, readFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const USER = process.env.PROFILE_USER || 'AlparslanBurhan';
 /**
- * GH_TOKEN          : tercih edilen token (PROFILE_TOKEN secret'ı).
- *                     Private repolardaki katkıları da görür.
- * GH_TOKEN_FALLBACK : Actions'ın varsayılan GITHUB_TOKEN'ı. Sadece public veri.
- *
- * Tercih edilen token reddedilirse (süresi dolmuş, iptal edilmiş, yetkisi
- * yetersiz) otomatik olarak fallback'e düşülür. Böylece PAT bir gün ölse bile
- * üretim durmaz; kartlar yayında kalır, yalnızca sayılar public'e sınırlanır.
+ * GH_TOKEN          : tercih edilen token (PROFILE_TOKEN secret'ı), private katkıları da görür.
+ * GH_TOKEN_FALLBACK : Actions'ın GITHUB_TOKEN'ı, sadece public veri. Tercih edilen token
+ *                     reddedilirse buna düşülür; üretim durmaz.
  */
 const FALLBACK_TOKEN = process.env.GH_TOKEN_FALLBACK || '';
 let TOKEN = process.env.GH_TOKEN || FALLBACK_TOKEN;
-const ROOT = process.cwd();
-const FEATURED_COUNT = 6;
-const HIDE_LANGS = new Set(['mathematica', 'batchfile', 'shell', 'makefile', 'dockerfile']);
 
 if (!TOKEN) {
   console.error('GH_TOKEN tanımlı değil.');
   process.exit(1);
 }
 
-/* ------------------------------------------------------------------ tema */
+/* ---------------------------------------------------------------- ızgara */
 
-const FONT = "'Segoe UI',Ubuntu,'Helvetica Neue',Helvetica,Arial,sans-serif";
+const W = 53;
+const H = 7;
+const PITCH = 16;
+const CELL = 13;
 
+/** Seviye 0 GitHub'ın kendi boş hücre rengi, vurgu avatar'ın turkuazı (#57d9c4). */
 const THEMES = {
-  dark: {
-    panel: '#0d1117', border: '#30363d', title: '#e6edf3', text: '#c9d1d9',
-    muted: '#8b949e', accent: '#58a6ff', accent2: '#00c6ff', track: '#21262d',
-    heat: ['#161b22', '#0d3868', '#1158a8', '#2f81f7', '#79c0ff']
-  },
-  light: {
-    panel: '#ffffff', border: '#d1d9e0', title: '#1f2328', text: '#32383f',
-    muted: '#59636e', accent: '#0969da', accent2: '#0072ff', track: '#eaeef2',
-    heat: ['#ebedf0', '#b6e3ff', '#54aeff', '#0969da', '#0a3069']
-  }
+  dark: ['#161b22', '#12403b', '#1c7468', '#34a897', '#57d9c4'],
+  light: ['#ebedf0', '#bcebe3', '#6fd3c3', '#23a08e', '#0b6b5e']
 };
 
-/* --------------------------------------------------------------- yardımcı */
+const blank = () => new Uint8Array(W * H);
+const put = (f, x, y, v) => {
+  if (x >= 0 && x < W && y >= 0 && y < H) f[y * W + x] = v;
+};
+const rect = (f, x, y, w, h, v) => {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(f, x + i, y + j, v);
+};
+/** '#' dolu hücre olan satırlardan oluşan küçük resim. */
+const stamp = (f, x, y, rows, v) =>
+  rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === '#') put(f, x + i, y + j, v); }));
 
-const esc = (s) => String(s ?? '')
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-
-const fmt = (n) => n >= 1000
-  ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k'
-  : String(n);
-
-/** Segoe UI için yaklaşık metin genişliği. Piksel-mükemmel değil, sarma için yeterli. */
-function textWidth(s, size, weight = 400) {
-  const k = weight >= 600 ? 0.60 : 0.578;
-  let units = 0;
-  for (const ch of String(s)) {
-    const c = ch.codePointAt(0);
-    if (c > 0x2100) units += 1.35;                    // emoji / sembol
-    else if (c >= 0x2010 && c <= 0x2100) units += 1.5; // — – … ‹ › gibi genel noktalama
-    else if (/[A-Z0-9@#%&]/.test(ch)) units += 1.20;
-    else if (/[iljt.,:;'!|]/.test(ch)) units += 0.46;
-    else if (ch === ' ') units += 0.5;
-    else units += 1;
-  }
-  return units * size * k;
+/** Sabit tohumlu üreteç: çıktı her çalıştırmada aynı kalsın, boş commit oluşmasın. */
+function rng(seed) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
 }
 
-/** Metni verilen genişliğe kelime bazlı sarar, taşarsa son satırı … ile keser. */
-function wrap(s, size, maxW, maxLines) {
-  const words = String(s).trim().split(/\s+/).filter(Boolean);
-  const lines = [];
-  let cur = '';
-  let used = 0;
-  for (const w of words) {
-    const next = cur ? cur + ' ' + w : w;
-    if (textWidth(next, size) <= maxW || !cur) {
-      cur = next;
-      used++;
-    } else {
-      lines.push(cur);
-      if (lines.length === maxLines) { cur = ''; break; }
-      cur = w;
-      used++;
+const GLYPHS = {
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+  P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+  N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'],
+  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#']
+};
+
+function word(text) {
+  const f = blank();
+  [...text].forEach((c, i) => stamp(f, i * 6, 0, GLYPHS[c], 4));
+  return f;
+}
+
+/* ----------------------------------------------------------------- çizim */
+
+/**
+ * scene.frames : kareler
+ * scene.ms     : kare süresi
+ * scene.still  : hareketsiz kare (prefers-reduced-motion ve animasyonsuz ortamlar)
+ * scene.delay  : isteğe bağlı, (x, y) hücresinin kaç kare geç değişeceği
+ * scene.fade   : geçişin kaç kare sürdüğü (0 = anında)
+ */
+function render(scene, colors, label) {
+  const { frames, ms, still, delay = () => 0, fade = 0 } = scene;
+  const n = frames.length;
+  const pct = (t) => +((t / n) * 100).toFixed(2) + '%';
+  const classes = new Map();
+  const groups = colors.map(() => '');
+  let moving = '';
+
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const d = delay(x, y);
+      const at = (k) => frames[k][i];
+      let css = '0%{fill:' + colors[at(0)] + '}';
+      let changes = 0;
+      for (let k = 1; k < n; k++) {
+        if (at(k) === at(k - 1)) continue;
+        changes++;
+        if (fade) css += pct(k + d) + '{fill:' + colors[at(k - 1)] + '}';
+        css += pct(k + d + fade) + '{fill:' + colors[at(k)] + '}';
+      }
+      const box = `M${x * PITCH + 2} ${y * PITCH + 2}h9v9h-9z`;
+      if (!changes) {
+        groups[at(0)] += box;
+        continue;
+      }
+      if (fade) css += '100%{fill:' + colors[at(0)] + '}';
+      if (!classes.has(css)) classes.set(css, 'k' + classes.size.toString(36));
+      moving += `<rect class="${classes.get(css)}" x="${x * PITCH}" y="${y * PITCH}" fill="${colors[still[i]]}"/>`;
     }
   }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  if (lines.length === maxLines && used < words.length) {
-    let last = lines[maxLines - 1];
-    while (last && textWidth(last + '…', size) > maxW) last = last.slice(0, -1);
-    lines[maxLines - 1] = last.replace(/[\s,;:.\-]+$/, '') + '…';
+
+  const w = W * PITCH - (PITCH - CELL);
+  const h = H * PITCH - (PITCH - CELL);
+  const keyframes = [...classes].map(([css, name]) =>
+    `@keyframes ${name}{${css}}.${name}{animation-name:${name}}`).join('\n');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">
+<style>
+rect{width:${CELL}px;height:${CELL}px;rx:3px;animation:${+((n * ms) / 1000).toFixed(2)}s ${fade ? 'linear' : 'step-end'} infinite}
+${keyframes}
+@media (prefers-reduced-motion:reduce){rect{animation:none!important}}
+</style>
+${groups.map((p, v) => (p ? `<path d="${p}" fill="${colors[v]}" stroke="${colors[v]}" stroke-width="4" stroke-linejoin="round"/>` : '')).filter(Boolean).join('\n')}
+${moving}
+</svg>
+`;
+}
+
+/* --------------------------------------------------------------- sahneler */
+
+/** Gerçek katkı grafiği -> ALPARSLAN -> BURHAN -> grafik. */
+function nameScene(year) {
+  const first = word('ALPARSLAN');
+  const last = word('BURHAN');
+  const jitter = rng(7);
+  const offsets = Array.from({ length: W * H }, () => jitter() * 1.5);
+  return {
+    frames: [
+      ...Array(14).fill(year), ...Array(26).fill(first), ...Array(20).fill(last), ...Array(8).fill(year)
+    ],
+    ms: 200,
+    still: first,
+    delay: (x, y) => (x / W) * 4 + offsets[y * W + x],
+    fade: 1.5
+  };
+}
+
+/** Sürekli akan önbellek; tuşa basılınca geçmiş sondan başa yanar ve kayda katılır. */
+function motionClutchScene() {
+  const NOW = 33;
+  const ROLL = 40;
+  const REWIND = 11;
+  const REC = W - NOW - 1;
+  const HOLD = 16;
+  const next = rng(41);
+  const amp = Array.from({ length: ROLL + W + 1 }, (_, i) =>
+    Math.round(Math.abs(Math.sin(i * 0.37) * 2 + (next() - 0.5) * 2.6)) % 4);
+  const wave = (f, x, sample, v) => {
+    const a = amp[sample];
+    rect(f, x, 3 - a, 1, a * 2 + 1, v);
+  };
+
+  const frames = [];
+  for (let k = 0; k < ROLL + REWIND + REC + HOLD; k++) {
+    const f = blank();
+    const shift = Math.min(k, ROLL);
+    const lit = (k - ROLL) * 3;
+    for (let x = 0; x < NOW; x++) wave(f, x, x + shift, NOW - x <= lit ? 4 : x < 3 ? 1 : 2);
+    const grown = Math.max(0, Math.min(k - ROLL - REWIND + 1, REC));
+    for (let i = 1; i <= grown; i++) wave(f, NOW + i, NOW + i + ROLL, 4);
+    // Kayıt çizgisi: beklerken soluk, basıldıktan sonra kaydın ucunda.
+    rect(f, NOW + grown, 0, 1, H, k < ROLL ? 3 : 4);
+    if (k >= ROLL + REWIND + REC) wave(f, NOW + grown, 0, 4);
+    frames.push(f);
   }
-  return lines;
+  return { frames, ms: 110, still: frames[ROLL + REWIND + 8] };
+}
+
+/** İki bilgisayar arasında dört paralel akış; sağdaki ekran geldikçe dolar. */
+function lanBeamScene() {
+  const DEVICE = ['#########', '#.......#', '#.......#', '#.......#', '#########', '....#....', '..#####..'];
+  const L = 9;
+  const R = W - 9;
+  const SCREEN = 21;
+  const STEPS = SCREEN * 3;
+  const lanes = [[0, 9, 0], [2, 7, 3], [4, 9, 5], [6, 7, 1]]; // satır, periyot, faz
+  const frames = [];
+  for (let k = 0; k < STEPS + 12; k++) {
+    const f = blank();
+    stamp(f, 0, 0, DEVICE, 2);
+    stamp(f, R, 0, DEVICE, 2);
+    rect(f, 1, 1, 7, 3, 3);
+    const got = Math.min(SCREEN, Math.floor(k / 3));
+    for (let i = 0; i < got; i++) put(f, R + 1 + (i % 7), 1 + Math.floor(i / 7), k >= STEPS ? 4 : 3);
+    for (const [y, period, phase] of lanes) {
+      for (let x = L + 1; x < R - 1; x++) {
+        const p = (((x - k + phase) % period) + period) % period;
+        if (k < STEPS && p < 4) put(f, x, y, p === 3 ? 4 : p === 2 ? 3 : 1);
+      }
+    }
+    frames.push(f);
+  }
+  return { frames, ms: 90, still: frames[34] };
+}
+
+/** Solda fan, sağda sıcaklık eğrisi. Sıcaklık yükseldikçe imleç sağa gider, fan hızlanır. */
+function fanPulseScene() {
+  // Dört kanatlı, merkeze doğru kıvrılan pervane; 90 derecelik simetriyle 4 kare tam tur sayılır.
+  const blades = Array.from({ length: 4 }, (_, p) => Array.from({ length: 7 }, (_, y) =>
+    Array.from({ length: 7 }, (_, x) => {
+      const r = Math.hypot(x - 3, y - 3);
+      const a = Math.atan2(y - 3, x - 3) / (Math.PI / 2) + r * 0.13 - p / 4 + 8.02;
+      return r < 0.5 || (r < 3.7 && a % 1 < 0.5) ? '#' : '.';
+    }).join('')));
+  const X0 = 10;
+  const N = W - X0;
+  const POINTS = [[0, 2], [11, 2], [20, 3], [29, 5], [36, 7], [N - 1, 7]];
+  const curve = Array.from({ length: N }, (_, x) => {
+    const b = POINTS.findIndex((p) => p[0] >= x && p[0] > 0);
+    const [x0, y0] = POINTS[b - 1];
+    const [x1, y1] = POINTS[b];
+    return Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0));
+  });
+  const T = 96;
+  let turn = 0;
+  const frames = [];
+  for (let k = 0; k < T; k++) {
+    const f = blank();
+    const temp = Math.round(4 + (N - 9) * (0.5 - 0.5 * Math.cos((2 * Math.PI * k) / T)));
+    turn += curve[temp] / 7;
+    stamp(f, 0, 0, blades[Math.floor(turn) % 4], 4);
+    for (let x = 0; x < N; x++) {
+      rect(f, X0 + x, H - curve[x], 1, curve[x], x === temp ? 4 : 1);
+      if (x !== temp) put(f, X0 + x, H - curve[x], 3);
+    }
+    frames.push(f);
+  }
+  return { frames, ms: 100, still: frames[34] };
+}
+
+/** Solda üç oyun; hangisi öndeyse sağdaki bantlar onun ön ayarına geçer. */
+function sonarScene() {
+  const PRESETS = [
+    [2, 1, 1, 2, 3, 4, 6, 7, 7, 5, 4],
+    [7, 7, 6, 4, 3, 2, 2, 3, 4, 5, 5],
+    [3, 4, 5, 6, 7, 6, 5, 3, 2, 2, 1]
+  ];
+  const HOLD = 22;
+  const MOVE = 6;
+  const frames = [];
+  PRESETS.forEach((target, g) => {
+    const from = PRESETS[(g + 2) % 3];
+    for (let k = 0; k < HOLD + MOVE; k++) {
+      const f = blank();
+      const t = Math.min(1, k / MOVE);
+      const ease = 1 - (1 - t) ** 3;
+      PRESETS.forEach((_, i) => rect(f, 0, i * 3, 6, 1, i === g ? 4 : 1));
+      target.forEach((v, i) => {
+        const h = Math.round(from[i] + (v - from[i]) * ease);
+        rect(f, 10 + i * 4, H - h, 3, h, 2);
+        rect(f, 10 + i * 4, H - h, 3, 1, 4);
+      });
+      frames.push(f);
+    }
+  });
+  return { frames, ms: 100, still: frames[12] };
+}
+
+/** Envanter: eşyalar farklı boyutlarda; tarama geçtikçe gerekli olanlar yanar. */
+function lootScene() {
+  const next = rng(23);
+  const items = [];
+  // Üç şerit (satır 0-1, 3, 5-6); bazı eşyalar iki şeride yayılır.
+  const free = [0, 0, 0];
+  const Y = [0, 3, 5];
+  const HEIGHT = [2, 1, 2];
+  while (Math.min(...free) < W) {
+    const lane = free.indexOf(Math.min(...free));
+    const x = free[lane];
+    const tall = lane < 2 && free[lane + 1] === x && next() < 0.6;
+    let w = 1 + Math.floor(next() * (tall ? 3 : 5));
+    if (W - x - w < 2) w = W - x;
+    const h = tall ? Y[lane + 1] + HEIGHT[lane + 1] - Y[lane] : HEIGHT[lane];
+    items.push({ x, y: Y[lane], w, h, needed: next() < 0.4 });
+    free[lane] = x + w + 1;
+    if (tall) free[lane + 1] = x + w + 1;
+  }
+  const SWEEP = W + 4;
+  const HOLD = 30;
+  const frames = [];
+  for (let k = 0; k < 10 + SWEEP + HOLD; k++) {
+    const f = blank();
+    const scan = k - 10;
+    for (const o of items) rect(f, o.x, o.y, o.w, o.h, o.needed && scan >= o.x + o.w ? 4 : 1);
+    if (scan >= 0 && scan < W) rect(f, scan, 0, 1, H, 3);
+    frames.push(f);
+  }
+  return { frames, ms: 80, still: frames[10 + SWEEP + 5] };
+}
+
+/** Altı raf; vinç kutuları raflar arasında taşır, tur sonunda düzen başa döner. */
+function warehouseScene() {
+  const RACKS = 6;
+  const slotX = (r, s) => r * 9 + 1 + s * 3;
+  const slotY = (l) => 2 + l * 2;
+  const next = rng(5);
+  const key = (r, l, s) => r + ',' + l + ',' + s;
+  const boxes = new Map();
+  for (let r = 0; r < RACKS; r++) for (let l = 0; l < 2; l++) for (let s = 0; s < 2; s++) {
+    if (next() < 0.7) boxes.set(key(r, l, s), true);
+  }
+  // Üst raftaki bir kutu boş yere, sonra sıradaki onun yerine: kapalı döngü.
+  boxes.delete(key(4, 0, 1));
+  boxes.set(key(0, 0, 1), true);
+  boxes.set(key(2, 0, 0), true);
+  boxes.set(key(5, 0, 0), true);
+  const moves = [
+    [[0, 0, 1], [4, 0, 1]], [[2, 0, 0], [0, 0, 1]], [[5, 0, 0], [2, 0, 0]], [[4, 0, 1], [5, 0, 0]]
+  ];
+
+  const frames = [];
+  let craneX = slotX(4, 1);
+  const draw = (cx, cy, carrying) => {
+    const f = blank();
+    for (let r = 0; r < RACKS; r++) {
+      for (const y of [3, 5]) rect(f, r * 9, y, 8, 1, 1);
+      rect(f, r * 9, 2, 1, 5, 1);
+      rect(f, r * 9 + 7, 2, 1, 5, 1);
+    }
+    for (const b of boxes.keys()) {
+      const [r, l, s] = b.split(',').map(Number);
+      rect(f, slotX(r, s), slotY(l), 2, 1, 3);
+    }
+    if (carrying) rect(f, cx, cy, 2, 1, 4);
+    else rect(f, cx, 0, 2, 1, 2);
+    frames.push(f);
+  };
+  for (const [from, to] of moves) {
+    const x0 = slotX(from[0], from[2]);
+    const x1 = slotX(to[0], to[2]);
+    while (craneX !== x0) { craneX += Math.sign(x0 - craneX); draw(craneX, 0, false); }
+    boxes.delete(key(...from));
+    for (const y of [2, 1, 0]) draw(craneX, y, true);
+    while (craneX !== x1) { craneX += Math.sign(x1 - craneX); draw(craneX, 0, true); }
+    for (const y of [1, 2, 2]) draw(craneX, y, true);
+    boxes.set(key(...to), true);
+  }
+  return { frames, ms: 70, still: frames[20] };
 }
 
 /* ------------------------------------------------------------- veri çekme */
@@ -133,8 +387,7 @@ async function gql(query, variables) {
       console.warn('  GraphQL denemesi ' + attempt + ' başarısız: ' + err.message);
       const authFailed = /HTTP 401|HTTP 403|Bad credentials|requires authentication/i.test(err.message);
       if (authFailed && FALLBACK_TOKEN && TOKEN !== FALLBACK_TOKEN) {
-        console.warn('  ! Tercih edilen token reddedildi; fallback GITHUB_TOKEN kullanilacak.');
-        console.warn('    Sayılar yalnızca public katkıları kapsayacak.');
+        console.warn('  ! Tercih edilen token reddedildi; GITHUB_TOKEN ile yalnız public katkılar sayılacak.');
         TOKEN = FALLBACK_TOKEN;
         continue;
       }
@@ -144,479 +397,54 @@ async function gql(query, variables) {
   throw lastErr;
 }
 
-const PROFILE_QUERY = `
-query($login:String!){
-  user(login:$login){
-    login name createdAt
-    followers{ totalCount }
-    repositories(first:100, ownerAffiliations:OWNER, isFork:false, privacy:PUBLIC, orderBy:{field:PUSHED_AT,direction:DESC}){
-      totalCount
-      nodes{
-        name description url isArchived pushedAt
-        stargazerCount forkCount
-        primaryLanguage{ name color }
-        languages(first:12, orderBy:{field:SIZE,direction:DESC}){ edges{ size node{ name color } } }
-      }
-    }
-  }
-}`;
+const LEVELS = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
 
-const YEAR_QUERY = `
-query($login:String!,$from:DateTime!,$to:DateTime!){
-  user(login:$login){
-    contributionsCollection(from:$from,to:$to){
-      totalCommitContributions
-      totalPullRequestContributions
-      totalIssueContributions
-      totalPullRequestReviewContributions
-      contributionCalendar{ totalContributions weeks{ contributionDays{ date contributionCount } } }
-    }
-  }
-}`;
-
-const RECENT_QUERY = `
+/** Son 53 haftanın GitHub'ın kendi hesapladığı renk seviyeleri. */
+async function contributionYear() {
+  const data = await gql(`
 query($login:String!){
   user(login:$login){
     contributionsCollection{
-      contributionCalendar{ totalContributions weeks{ contributionDays{ date contributionCount weekday } } }
+      contributionCalendar{ weeks{ contributionDays{ weekday contributionLevel } } }
     }
   }
-}`;
-
-async function collect() {
-  console.log('· profil ve repolar çekiliyor');
-  const data = await gql(PROFILE_QUERY, { login: USER });
-  const user = data && data.user;
-  if (!user) throw new Error('kullanıcı bulunamadı: ' + USER);
-
-  const repos = user.repositories.nodes.filter((r) => !r.isArchived);
-
-  console.log('· katkı takvimi çekiliyor (yıl yıl)');
-  const startYear = new Date(user.createdAt).getUTCFullYear();
-  const endYear = new Date().getUTCFullYear();
-  const totals = { commits: 0, prs: 0, issues: 0, reviews: 0, contributions: 0 };
-  const dayMap = new Map();
-
-  for (let y = startYear; y <= endYear; y++) {
-    const from = new Date(Date.UTC(y, 0, 1)).toISOString();
-    const to = new Date(Date.UTC(y, 11, 31, 23, 59, 59)).toISOString();
-    const res = await gql(YEAR_QUERY, { login: USER, from, to });
-    const c = res.user.contributionsCollection;
-    totals.commits += c.totalCommitContributions;
-    totals.prs += c.totalPullRequestContributions;
-    totals.issues += c.totalIssueContributions;
-    totals.reviews += c.totalPullRequestReviewContributions;
-    totals.contributions += c.contributionCalendar.totalContributions;
-    for (const w of c.contributionCalendar.weeks) {
-      for (const d of w.contributionDays) dayMap.set(d.date, d.contributionCount);
-    }
-  }
-
-  // Isı haritası son 12 ayı gösterir; from/to'suz sorgu tam olarak bunu verir.
-  const recent = await gql(RECENT_QUERY, { login: USER });
-  const cal = recent.user.contributionsCollection.contributionCalendar;
-
-  return { user, repos, totals, dayMap, recentWeeks: cal.weeks, recentTotal: cal.totalContributions };
-}
-
-/* --------------------------------------------------------------- hesaplar */
-
-function streaks(dayMap) {
-  const days = [...dayMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  const today = new Date().toISOString().slice(0, 10);
-  const past = days.filter(([d]) => d <= today);
-
-  let longest = 0;
-  let run = 0;
-  for (const [, count] of past) {
-    if (count > 0) { run++; if (run > longest) longest = run; }
-    else run = 0;
-  }
-
-  // Güncel seri: bugünden geriye doğru. Bugün henüz 0 ise seriyi kırmaz (gün bitmedi).
-  let current = 0;
-  for (let i = past.length - 1; i >= 0; i--) {
-    const [date, count] = past[i];
-    if (count > 0) current++;
-    else if (date === today) continue;
-    else break;
-  }
-
-  return { current, longest };
-}
-
-function topLanguages(repos, limit = 6) {
-  const agg = new Map();
-  for (const r of repos) {
-    for (const edge of r.languages.edges) {
-      const node = edge.node;
-      if (HIDE_LANGS.has(node.name.toLowerCase())) continue;
-      const prev = agg.get(node.name) || { size: 0, color: node.color || '#58a6ff' };
-      prev.size += edge.size;
-      agg.set(node.name, prev);
-    }
-  }
-  const all = [...agg.entries()]
-    .map(([name, v]) => ({ name, size: v.size, color: v.color }))
-    .sort((a, b) => b.size - a.size);
-  const total = all.reduce((s, l) => s + l.size, 0) || 1;
-  return all.slice(0, limit).map((l) => ({ ...l, pct: (l.size / total) * 100 }));
-}
-
-function featured(repos, self) {
-  return repos
-    .filter((r) => r.name.toLowerCase() !== self.toLowerCase())
-    .sort((a, b) => b.stargazerCount - a.stargazerCount || b.pushedAt.localeCompare(a.pushedAt))
-    .slice(0, FEATURED_COUNT);
-}
-
-/* ------------------------------------------------------------ SVG parçalar */
-
-/**
- * Ortak kart gövdesi: çerçeve, üstte accent şerit, sol üstte başlık.
- *
- * NOT — .in sınıfının temel opacity'si 1'dir ve animasyon "backwards" fill
- * ile 0'dan gelir. Animasyonun hiç çalışmadığı render yollarında (sosyal
- * önizleme, SVG→PNG dönüştürücü) içerik yine de görünür kalır.
- */
-function shell(w, h, t, id, title, body) {
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(title)}">
-<defs>
-  <linearGradient id="acc${id}" x1="0" y1="0" x2="${w}" y2="0" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="${t.accent2}"/><stop offset="1" stop-color="${t.accent}"/>
-  </linearGradient>
-  <clipPath id="clip${id}"><rect width="${w}" height="${h}" rx="12"/></clipPath>
-</defs>
-<style>
-  .f{font-family:${FONT}}
-  .in{animation:rise .55s cubic-bezier(.2,.7,.3,1) backwards}
-  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  @media (prefers-reduced-motion:reduce){.in{animation:none}}
-</style>
-<g clip-path="url(#clip${id})">
-  <rect width="${w}" height="${h}" fill="${t.panel}"/>
-  <rect width="${w}" height="3" fill="url(#acc${id})"/>
-</g>
-<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="12" fill="none" stroke="${t.border}"/>
-<text class="f in" x="24" y="34" font-size="13.5" font-weight="600" fill="${t.muted}" letter-spacing="1.7">${esc(title.toUpperCase())}</text>
-${body}
-</svg>`;
-}
-
-/** Tek metrik bloğu: büyük sayı + altında etiket. */
-function metric(x, y, value, label, t, delay) {
-  return `<g class="in" style="animation-delay:${delay}s">
-  <text class="f" x="${x}" y="${y}" font-size="29" font-weight="700" fill="${t.title}">${esc(value)}</text>
-  <text class="f" x="${x}" y="${y + 20}" font-size="11.5" font-weight="600" fill="${t.muted}" letter-spacing=".5">${esc(label)}</text>
-</g>`;
-}
-
-function statsCard(t, key, d) {
-  const W = 900;
-  const H = 214;
-  const s = d.streak;
-  const cols = [24, 172, 320, 468];
-  const items = [
-    [fmt(d.totals.contributions), 'CONTRIBUTIONS'],
-    [fmt(d.stars), 'STARS'],
-    [fmt(d.totals.commits), 'COMMITS'],
-    [fmt(d.repoCount), 'REPOS'],
-    [fmt(d.totals.prs), 'PULL REQUESTS'],
-    [fmt(d.totals.issues), 'ISSUES'],
-    [fmt(d.followers), 'FOLLOWERS'],
-    [fmt(d.langCount), 'LANGUAGES']
-  ];
-
-  let body = items
-    .map((it, i) => metric(cols[i % 4], i < 4 ? 92 : 164, it[0], it[1], t, (0.1 + i * 0.05).toFixed(2)))
-    .join('\n');
-
-  const cx = 762;
-  const cy = 118;
-  const r = 52;
-  const C = 2 * Math.PI * r;
-  // Güncel seri 0 iken bomboş bir halka kart bozukmuş gibi görünüyordu.
-  // O durumda başlık "en uzun seri"ye döner; iki durumda da veri olduğu gibi verilir.
-  const showLongest = s.current === 0 && s.longest > 0;
-  const headline = showLongest ? s.longest : s.current;
-  const ringLabel = showLongest ? 'LONGEST STREAK' : 'CURRENT STREAK';
-  const subLabel = showLongest
-    ? 'Current: ' + s.current + (s.current === 1 ? ' day' : ' days')
-    : 'Longest: ' + s.longest + (s.longest === 1 ? ' day' : ' days');
-  const ratio = showLongest ? 1 : (s.longest > 0 ? Math.min(s.current / s.longest, 1) : 0);
-  const offset = (C * (1 - ratio)).toFixed(1);
-
-  body += `
-<line x1="636" y1="58" x2="636" y2="184" stroke="${t.border}"/>
-<g class="in" style="animation-delay:.45s">
-  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${t.track}" stroke-width="9"/>
-  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="url(#acc${key})" stroke-width="9" stroke-linecap="round"
-          stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${offset}" transform="rotate(-90 ${cx} ${cy})">
-    <animate attributeName="stroke-dashoffset" from="${C.toFixed(1)}" to="${offset}" dur="1.1s" begin=".3s" fill="freeze"/>
-  </circle>
-  <text class="f" x="${cx}" y="${cy - r - 16}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${t.accent}" letter-spacing="1.2">${ringLabel}</text>
-  <text class="f" x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="34" font-weight="700" fill="${t.title}">${headline}</text>
-  <text class="f" x="${cx}" y="${cy + 24}" text-anchor="middle" font-size="10.5" font-weight="600" fill="${t.muted}" letter-spacing="1.2">${headline === 1 ? 'DAY' : 'DAYS'}</text>
-  <text class="f" x="${cx}" y="${cy + r + 28}" text-anchor="middle" font-size="12" font-weight="600" fill="${t.muted}">${subLabel}</text>
-</g>`;
-
-  return shell(W, H, t, key, 'Overview', body);
-}
-
-function languagesCard(t, key, langs) {
-  const W = 900;
-  const H = 178;
-  const x0 = 24;
-  const barW = W - 48;
-  const barY = 58;
-
-  let acc = 0;
-  const segs = langs.map((l, i) => {
-    const w = Math.max((l.pct / 100) * barW, 3);
-    const seg = `<rect x="${(x0 + acc).toFixed(1)}" y="${barY}" width="${w.toFixed(1)}" height="14" fill="${l.color}">
-    <animate attributeName="width" from="0" to="${w.toFixed(1)}" dur=".7s" begin="${(0.15 + i * 0.08).toFixed(2)}s" fill="freeze"/>
-  </rect>`;
-    acc += w;
-    return seg;
-  }).join('\n');
-
-  const legend = langs.map((l, i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const x = x0 + col * 292;
-    const y = 114 + row * 30;
-    return `<g class="in" style="animation-delay:${(0.3 + i * 0.06).toFixed(2)}s">
-  <circle cx="${x + 6}" cy="${y - 4}" r="6" fill="${l.color}"/>
-  <text class="f" x="${x + 20}" y="${y}" font-size="13.5" font-weight="600" fill="${t.text}">${esc(l.name)}</text>
-  <text class="f" x="${(x + 28 + textWidth(l.name, 13.5, 600)).toFixed(1)}" y="${y}" font-size="12.5" fill="${t.muted}">${l.pct.toFixed(1)}%</text>
-</g>`;
-  }).join('\n');
-
-  const body = `<defs><clipPath id="lgc${key}"><rect x="${x0}" y="${barY}" width="${barW}" height="14" rx="7"/></clipPath></defs>
-<rect x="${x0}" y="${barY}" width="${barW}" height="14" rx="7" fill="${t.track}"/>
-<g clip-path="url(#lgc${key})">
-${segs}
-</g>
-${legend}`;
-
-  return shell(W, H, t, key, 'Most Used Languages', body);
-}
-
-function activityCard(t, key, weeks, total) {
-  const CELL = 12;
-  const GAP = 3;
-  const STEP = CELL + GAP;
-  const gridW = weeks.length * STEP - GAP;
-  const W = 900;
-  const H = 210;
-  const x0 = Math.round((W - gridW) / 2) + 10;
-  const y0 = 76;
-
-  let max = 1;
-  for (const w of weeks) for (const d of w.contributionDays) if (d.contributionCount > max) max = d.contributionCount;
-  const level = (c) => (c === 0 ? 0 : Math.min(4, 1 + Math.floor((c / max) * 3.999)));
-
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  let lastMonth = -1;
-  const monthLabels = weeks.map((w, i) => {
-    const first = w.contributionDays[0];
-    if (!first) return '';
-    const mo = new Date(first.date + 'T00:00:00Z').getUTCMonth();
-    if (mo === lastMonth || i >= weeks.length - 2) return '';
-    lastMonth = mo;
-    return `<text class="f" x="${x0 + i * STEP}" y="${y0 - 10}" font-size="11" fill="${t.muted}">${MONTHS[mo]}</text>`;
-  }).join('');
-
-  const dayLabels = [[1, 'Mon'], [3, 'Wed'], [5, 'Fri']].map((p) =>
-    `<text class="f" x="${x0 - 9}" y="${y0 + p[0] * STEP + 10}" text-anchor="end" font-size="10.5" fill="${t.muted}">${p[1]}</text>`
-  ).join('');
-
-  const cells = weeks.map((w, wi) => w.contributionDays.map((d) => {
-    const wd = d.weekday != null ? d.weekday : new Date(d.date + 'T00:00:00Z').getUTCDay();
-    return `<rect x="${x0 + wi * STEP}" y="${y0 + wd * STEP}" width="${CELL}" height="${CELL}" rx="2.5" fill="${t.heat[level(d.contributionCount)]}">
-<animate attributeName="opacity" from="0" to="1" dur=".35s" begin="${(wi * 0.012).toFixed(3)}s" fill="freeze"/></rect>`;
-  }).join('')).join('');
-
-  const legY = y0 + 7 * STEP + 20;
-  const swatches = t.heat
-    .map((c, i) => `<rect x="${x0 + gridW - 76 + i * 15}" y="${legY - 10}" width="12" height="12" rx="2.5" fill="${c}"/>`)
-    .join('');
-
-  const legend = `<text class="f" x="${x0}" y="${legY}" font-size="11.5" fill="${t.muted}">${total} contributions in the last year</text>
-<text class="f" x="${x0 + gridW - 108}" y="${legY}" font-size="11" fill="${t.muted}">Less</text>
-${swatches}
-<text class="f" x="${x0 + gridW + 4}" y="${legY}" font-size="11" fill="${t.muted}">More</text>`;
-
-  return shell(W, H, t, key, 'Contribution Activity', monthLabels + dayLabels + cells + legend);
-}
-
-const ICON_STAR = 'M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.75.75 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z';
-const ICON_FORK = 'M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z';
-const ICON_REPO = 'M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8Z';
-
-function repoCard(t, key, r) {
-  const W = 440;
-  const H = 152;
-  const nameSize = 16;
-
-  let name = r.name;
-  if (textWidth(name, nameSize, 600) > W - 80) {
-    while (name && textWidth(name + '…', nameSize, 600) > W - 80) name = name.slice(0, -1);
-    name += '…';
-  }
-
-  const descLines = wrap(r.description || 'No description provided.', 12.5, W - 56, 2)
-    .map((l, i) => `<text class="f" x="24" y="${88 + i * 19}" font-size="12.5" fill="${t.muted}">${esc(l)}</text>`)
-    .join('\n');
-
-  const foot = [];
-  let fx = 24;
-  if (r.primaryLanguage) {
-    const lang = r.primaryLanguage;
-    foot.push(`<circle cx="${fx + 6}" cy="${H - 26}" r="6" fill="${lang.color || t.accent}"/>
-<text class="f" x="${fx + 19}" y="${H - 22}" font-size="12.5" font-weight="500" fill="${t.text}">${esc(lang.name)}</text>`);
-    fx += 32 + textWidth(lang.name, 12.5, 500);
-  }
-  for (const pair of [[ICON_STAR, r.stargazerCount], [ICON_FORK, r.forkCount]]) {
-    if (!pair[1]) continue;
-    foot.push(`<g transform="translate(${fx.toFixed(1)},${H - 33}) scale(.85)"><path d="${pair[0]}" fill="${t.muted}"/></g>
-<text class="f" x="${(fx + 19).toFixed(1)}" y="${H - 22}" font-size="12.5" fill="${t.muted}">${pair[1]}</text>`);
-    fx += 30 + textWidth(String(pair[1]), 12.5);
-  }
-
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(r.name)}">
-<defs>
-  <linearGradient id="acc${key}" x1="0" y1="0" x2="${W}" y2="0" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="${t.accent2}"/><stop offset="1" stop-color="${t.accent}"/>
-  </linearGradient>
-  <clipPath id="clip${key}"><rect width="${W}" height="${H}" rx="12"/></clipPath>
-</defs>
-<style>
-  .f{font-family:${FONT}}
-  .in{animation:rise .5s cubic-bezier(.2,.7,.3,1) backwards}
-  @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  @media (prefers-reduced-motion:reduce){.in{animation:none}}
-</style>
-<g clip-path="url(#clip${key})">
-  <rect width="${W}" height="${H}" fill="${t.panel}"/>
-  <rect width="${W}" height="3" fill="url(#acc${key})"/>
-</g>
-<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="12" fill="none" stroke="${t.border}"/>
-<g class="in" style="animation-delay:.08s">
-  <g transform="translate(24,38)"><path d="${ICON_REPO}" fill="${t.accent}"/></g>
-  <text class="f" x="48" y="52" font-size="${nameSize}" font-weight="600" fill="${t.accent}">${esc(name)}</text>
-</g>
-<g class="in" style="animation-delay:.16s">
-${descLines}
-</g>
-<g class="in" style="animation-delay:.24s">
-${foot.join('\n')}
-</g>
-</svg>`;
-}
-
-/* -------------------------------------------------------- README bloğu */
-
-function projectsBlock(repos) {
-  const rows = [];
-  for (let i = 0; i < repos.length; i += 2) {
-    const row = repos.slice(i, i + 2).map((r, j) => {
-      const n = i + j + 1;
-      return `  <a href="${esc(r.url)}">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/repo-${n}-dark.svg">
-      <img width="49%" src="assets/repo-${n}-light.svg" alt="${esc(r.name)}"/>
-    </picture>
-  </a>`;
-    }).join('\n');
-    rows.push(row);
-  }
-  return '<!-- PROJECTS:START -->\n<div align="center">\n' + rows.join('\n') + '\n</div>\n<!-- PROJECTS:END -->';
-}
-
-/* ------------------------------------------------------- dış SVG önbelleği */
-
-/**
- * Üçüncü parti SVG'leri BUILD ANINDA çekip repoya gömer. Böylece README
- * çalışma anında o servislere hiç bağlanmaz; servis ölürse repodaki son
- * kopya çalışmaya devam eder. Bu adımın hatası ölümcül değildir — dosya
- * güncellenmez, mevcut hâli korunur.
- */
-async function cacheExternal(files) {
-  const targets = [
-    ['assets/typing.svg', 'https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=23&pause=1000&color=0072FF&center=true&vCenter=true&width=640&height=44&lines=Full-Stack+Developer;Native+Windows+%26+C%2B%2B+Enthusiast;.NET+%E2%80%A2+TypeScript+%E2%80%A2+React;Building+tools+people+actually+use'],
-    ['assets/tech-languages.svg', 'https://skillicons.dev/icons?i=cs,cpp,ts,js,kotlin,python,html,css&perline=8'],
-    ['assets/tech-frameworks.svg', 'https://skillicons.dev/icons?i=dotnet,react,nextjs,tailwind,nodejs,unity&perline=8'],
-    ['assets/tech-tools.svg', 'https://skillicons.dev/icons?i=git,github,visualstudio,vscode,androidstudio,cmake&perline=8'],
-    ['assets/badge-mail.svg', 'https://img.shields.io/badge/Gmail-Contact%20Me-EA4335?style=for-the-badge&logo=gmail&logoColor=white']
-  ];
-
-  for (const [rel, url] of targets) {
-    try {
-      const res = await fetch(url, {
-        signal: AbortSignal.timeout(20000),
-        headers: { 'User-Agent': USER + '-profile' }
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const body = await res.text();
-      if (!/<svg[\s>]/i.test(body) || body.length < 300) throw new Error('geçersiz SVG gövdesi');
-      if (/Something went wrong|Maximum retries/i.test(body)) throw new Error('servis hata SVG döndürdü');
-      files.set(rel, body);
-      console.log('  ✓ önbelleklendi: ' + rel + ' (' + body.length + 'b)');
-    } catch (err) {
-      console.warn('  ! ' + rel + ' güncellenemedi (' + err.message + ') — repodaki kopya korunuyor');
-    }
-  }
+}`, { login: USER });
+  if (!data.user) throw new Error('kullanıcı bulunamadı: ' + USER);
+  const weeks = data.user.contributionsCollection.contributionCalendar.weeks.slice(-W);
+  const f = blank();
+  weeks.forEach((w, x) => w.contributionDays.forEach((d) =>
+    put(f, x, d.weekday, LEVELS[d.contributionLevel])));
+  return f;
 }
 
 /* -------------------------------------------------------------------- ana */
 
 async function main() {
-  const d = await collect();
-
-  const langs = topLanguages(d.repos);
-  const feat = featured(d.repos, d.user.login);
-  const stars = d.repos.reduce((s, r) => s + r.stargazerCount, 0);
-  const langCount = new Set(d.repos.flatMap((r) => r.languages.edges.map((e) => e.node.name))).size;
-  const s = streaks(d.dayMap);
-
-  console.log('· ' + d.repos.length + ' repo · ' + stars + ' yıldız · ' + d.totals.contributions +
-    ' katkı · seri ' + s.current + '/' + s.longest);
-  console.log('· öne çıkanlar: ' + feat.map((r) => r.name).join(', '));
-
-  const stats = {
-    totals: d.totals,
-    stars,
-    repoCount: d.repos.length,
-    followers: d.user.followers.totalCount,
-    langCount,
-    streak: s
+  const year = await contributionYear();
+  const scenes = {
+    name: [nameScene(year), 'One year of contributions rearranging into the name Alparslan Burhan'],
+    motionclutch: [motionClutchScene(), 'A rolling buffer that joins the recording when record is pressed'],
+    lanbeam: [lanBeamScene(), 'Four parallel streams filling the second computer'],
+    fanpulse: [fanPulseScene(), 'A fan speeding up along a temperature curve'],
+    sonar: [sonarScene(), 'Equaliser bands changing with the active game'],
+    loot: [lootScene(), 'A stash where the needed items light up'],
+    warehouse: [warehouseScene(), 'Boxes moving between warehouse racks']
   };
 
-  // Her şey bellekte üretilir; tek bir hata olursa hiçbir dosyaya dokunulmaz.
   const files = new Map();
-  for (const [themeName, t] of Object.entries(THEMES)) {
-    const k = themeName === 'dark' ? 'd' : 'l';
-    files.set('assets/stats-' + themeName + '.svg', statsCard(t, 's' + k, stats));
-    files.set('assets/languages-' + themeName + '.svg', languagesCard(t, 'l' + k, langs));
-    files.set('assets/activity-' + themeName + '.svg', activityCard(t, 'a' + k, d.recentWeeks, d.recentTotal));
-    feat.forEach((r, i) => files.set('assets/repo-' + (i + 1) + '-' + themeName + '.svg', repoCard(t, 'r' + k + i, r)));
+  for (const [name, [scene, label]] of Object.entries(scenes)) {
+    for (const [theme, colors] of Object.entries(THEMES)) {
+      files.set(`assets/${name}-${theme}.svg`, render(scene, colors, label));
+    }
   }
 
-  await cacheExternal(files);
-
-  const readmePath = path.join(ROOT, 'README.md');
-  const readme = await readFile(readmePath, 'utf8');
-  const next = readme.replace(/<!-- PROJECTS:START -->[\s\S]*?<!-- PROJECTS:END -->/, () => projectsBlock(feat));
-  if (next !== readme) files.set('README.md', next);
-
-  await mkdir(path.join(ROOT, 'assets'), { recursive: true });
-  for (const [rel, content] of files) await writeFile(path.join(ROOT, rel), content, 'utf8');
+  await mkdir('assets', { recursive: true });
+  for (const [rel, content] of files) await writeFile(path.join(process.cwd(), rel), content, 'utf8');
   console.log('✓ ' + files.size + ' dosya yazıldı');
 }
 
 main().catch((err) => {
-  console.error('\n✗ Üretim başarısız — hiçbir dosya değiştirilmedi.');
+  console.error('\n✗ Üretim başarısız, hiçbir dosya değiştirilmedi.');
   console.error(err.message);
   process.exit(1);
 });
